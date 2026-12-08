@@ -14,15 +14,21 @@
 - `tram_contract_vault`：特征契约版本升版与回切，SQLite WAL `BEGIN IMMEDIATE` 乐观锁、特征血缘 DAG 环路检测及 `config_hash` 广播失效。
 - `depot_feat_audit`：特征帧契约血缘与兜底切换哈希链台账，支持同目录临时文件 + `os.replace` 原子 JSON 导出。
 - `tram_drift_probe`：离线特征 PSI 分布漂移、断流率与安全正例评估探针。
+- `track_baseline_borrow`：按股道拟合车距/限速基线，样本少的股道按可信度借全场数据（观测通道收缩位置与尺度，`speed_limit_kph` 结构通道完整保留股道限速差）；强制 `fit_cutoff <= decision_ts` 因果选择，契约换版后旧训练快照立即失效；漂移评估沿用出帧选中的基线并对任一方向大幅偏移告警。
+- `replay_verify` + `sample_data/track_baseline_replay.json`：同一批回放经 HTTP 核对接口返回的特征帧（选中基线/借场权重/截断时点）与双向漂移告警及契约失效场景。
 
 ## 快速运行
 
 ```bash
 PYTHONPATH=src python3 -m tram_depot_feats.cli demo
 PYTHONPATH=src python3 -m tram_depot_feats.cli degraded
+PYTHONPATH=src python3 -m tram_depot_feats.cli replay
+python3 scripts/verify_replay.py --quiet
 PYTHONPATH=src python3 -m tram_depot_feats.cli serve --host 0.0.0.0 --port 8000
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
+
+`replay` / `scripts/verify_replay.py` 会在进程内启动真实 HTTP 服务并按 `sample_data/track_baseline_replay.json` 逐帧、逐告警核对（72 项断言）；对已运行服务可用 `python3 scripts/verify_replay.py --base-url http://127.0.0.1:8000`。
 
 ## 容器部署
 

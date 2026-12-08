@@ -11,6 +11,12 @@ from typing import Sequence
 
 from tram_depot_feats.feature_hub import TramFeatureHub
 from tram_depot_feats.http_server import run_http_server
+from tram_depot_feats.replay_verify import (
+    load_replay_file,
+    start_inproc_server,
+    stop_inproc_server,
+    verify_replay_over_http,
+)
 from tram_depot_feats.tram_contract_vault import (
     ContractNotFoundError,
     CyclicContractDagError,
@@ -78,6 +84,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     drift_p = sub.add_parser("drift", help="Run offline PSI drift and outage evaluation")
     drift_p.add_argument("--eval-file", help="Optional JSON file containing expected_frames and actual_frames")
+
+    replay_p = sub.add_parser(
+        "replay",
+        help="Replay one batch and verify interface feature frames plus baseline drift alerts",
+    )
+    replay_p.add_argument(
+        "--replay-file",
+        default=str(Path(__file__).resolve().parents[2] / "sample_data" / "track_baseline_replay.json"),
+        help="Replay batch JSON (default: sample_data/track_baseline_replay.json)",
+    )
 
     srv_p = sub.add_parser("serve", help="Run HTTP JSON API server")
     srv_p.add_argument("--host", default=os.environ.get("TRAM_HOST", "0.0.0.0"))
@@ -169,6 +185,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0
+
+    if args.command == "replay":
+        replay = load_replay_file(args.replay_file)
+        server, thread, base_url = start_inproc_server(hub)
+        try:
+            report = verify_replay_over_http(base_url, replay)
+        finally:
+            stop_inproc_server(server, thread)
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if report.get("ok") else 1
 
     if args.command == "serve":
         run_http_server(hub=hub, host=args.host, port=args.port)

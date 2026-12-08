@@ -28,6 +28,36 @@
     "clip_z": 8.0,
     "feature_names": ["headway_sec", "dwell_sec", "turnaround_sec", "speed_limit_kph"]
   },
+  "track_baseline": {
+    "feature_names": ["headway_sec", "dwell_sec", "turnaround_sec", "speed_limit_kph"],
+    "eps": 1e-8,
+    "min_track_samples": 5,
+    "prior_strength": {
+      "headway_sec": 10.0,
+      "dwell_sec": 10.0,
+      "turnaround_sec": 10.0,
+      "speed_limit_kph": 0.0
+    },
+    "yard_weight_cap": {
+      "headway_sec": 0.85,
+      "dwell_sec": 0.85,
+      "turnaround_sec": 0.85,
+      "speed_limit_kph": 0.0
+    },
+    "variance_prior_strength": {
+      "headway_sec": 20.0,
+      "dwell_sec": 20.0,
+      "turnaround_sec": 20.0,
+      "speed_limit_kph": 8.0
+    },
+    "structural_channels": ["speed_limit_kph"],
+    "shift_warn_z": 2.0,
+    "shift_alert_z": 3.0,
+    "drift_min_samples": 4,
+    "psi_num_bins": 10,
+    "psi_warn_threshold": 0.15,
+    "psi_alert_threshold": 0.25
+  },
   "signal_mux": {
     "live_ttl_sec": 90,
     "neighbor_ttl_sec": 600,
@@ -56,8 +86,10 @@
     "depot_stream_guard": [],
     "turnout_schema_bridge": ["depot_stream_guard"],
     "headway_welford_stat": ["depot_stream_guard"],
+    "tram_drift_probe": [],
+    "track_baseline_borrow": ["headway_welford_stat", "tram_drift_probe", "depot_stream_guard"],
     "signal_outage_mux": ["turnout_schema_bridge"],
-    "tram_batch_packer": ["headway_welford_stat", "signal_outage_mux"],
+    "tram_batch_packer": ["headway_welford_stat", "signal_outage_mux", "track_baseline_borrow"],
     "depot_feat_audit": ["tram_batch_packer"]
   }
 }

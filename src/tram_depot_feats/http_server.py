@@ -16,6 +16,7 @@ from tram_depot_feats.tram_contract_vault import (
     CyclicContractDagError,
     StaleContractVersionError,
 )
+from tram_depot_feats.track_baseline_borrow import NoEligibleBaselineError
 from tram_depot_feats.turnout_schema_bridge import (
     SchemaCacheMismatchError,
     UnsupportedSchemaVersionError,
@@ -87,9 +88,13 @@ def create_http_server(
                                     {"method": "POST", "path": "/api/features/frame"},
                                     {"method": "POST", "path": "/api/features/batch"},
                                     {"method": "POST", "path": "/api/stats/welford/fit"},
+                                    {"method": "GET", "path": "/api/baselines"},
+                                    {"method": "POST", "path": "/api/baselines/fit"},
+                                    {"method": "POST", "path": "/api/baselines/select"},
                                     {"method": "POST", "path": "/api/contract/upgrade"},
                                     {"method": "POST", "path": "/api/contract/rollback"},
                                     {"method": "POST", "path": "/api/drift/evaluate"},
+                                    {"method": "POST", "path": "/api/drift/baseline-evaluate"},
                                 ]
                             },
                         )
@@ -117,6 +122,9 @@ def create_http_server(
                                 "entries": [e.to_dict() for e in entries],
                             },
                         )
+                        return
+                    if route == "/api/baselines":
+                        self._send_json(HTTPStatus.OK, hub.list_track_baselines())
                         return
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})
@@ -159,6 +167,38 @@ def create_http_server(
                         model = hub.fit_welford_from_records(records, cutoff)
                         self._send_json(HTTPStatus.OK, model.to_dict())
                         return
+                    if route == "/api/baselines/fit":
+                        records = body.get("records")
+                        cutoff = body.get("fit_cutoff_ts")
+                        if not isinstance(records, list) or not cutoff:
+                            self._send_json(
+                                HTTPStatus.BAD_REQUEST,
+                                {"error": "records (list) and fit_cutoff_ts are required"},
+                            )
+                            return
+                        result = hub.fit_track_baselines(
+                            records=records,
+                            fit_cutoff_ts=cutoff,
+                            snapshot_id=body.get("snapshot_id"),
+                        )
+                        self._send_json(HTTPStatus.OK, result)
+                        return
+                    if route == "/api/baselines/select":
+                        track_id = body.get("track_id") or body.get("depot_track")
+                        decision_ts = body.get("decision_ts")
+                        if not track_id or not decision_ts:
+                            self._send_json(
+                                HTTPStatus.BAD_REQUEST,
+                                {"error": "track_id and decision_ts are required"},
+                            )
+                            return
+                        selection = hub.select_track_baseline(
+                            track_id=str(track_id),
+                            decision_ts=decision_ts,
+                            snapshot_id=body.get("snapshot_id"),
+                        )
+                        self._send_json(HTTPStatus.OK, selection)
+                        return
                     if route == "/api/contract/upgrade":
                         if "expected_version" not in body:
                             self._send_json(HTTPStatus.BAD_REQUEST, {"error": "expected_version required"})
@@ -198,6 +238,17 @@ def create_http_server(
                         )
                         self._send_json(HTTPStatus.OK, res)
                         return
+                    if route == "/api/drift/baseline-evaluate":
+                        cases = body.get("cases")
+                        if not isinstance(cases, list) or not cases:
+                            self._send_json(
+                                HTTPStatus.BAD_REQUEST,
+                                {"error": "cases (non-empty list) are required"},
+                            )
+                            return
+                        res = hub.evaluate_track_baseline_drift(cases)
+                        self._send_json(HTTPStatus.OK, res)
+                        return
                     if route == "/api/audit/export":
                         out_path = str(body.get("output_path") or "/tmp/tram_depot_audit_snapshot.json")
                         res = hub.export_audit(out_path)
@@ -205,6 +256,16 @@ def create_http_server(
                         return
             except StaleContractVersionError as exc:
                 self._send_json(HTTPStatus.CONFLICT, {"error": str(exc), "code": "STALE_VERSION"})
+                return
+            except NoEligibleBaselineError as exc:
+                self._send_json(
+                    HTTPStatus.CONFLICT,
+                    {
+                        "error": str(exc),
+                        "code": "NO_USABLE_BASELINE",
+                        "selection": exc.selection.to_dict(),
+                    },
+                )
                 return
             except (CyclicContractDagError, TramIdentifierError, UnsupportedSchemaVersionError, SchemaCacheMismatchError, ValueError) as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})

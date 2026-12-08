@@ -1,0 +1,352 @@
+{
+  "batch_id": "track-baseline-replay-20261208",
+  "description": "同一批回放：按股道拟合基线、样本少借全场但保留限速差、截止时间穿越拦截、契约换版快照失效、出帧基线双向漂移告警。",
+  "decision_ts": "2026-12-06T07:30:00Z",
+  "training_records": [
+    {"tram_id": "R0101", "track_id": "T-01", "event_ts": "2026-12-05T04:10:00Z", "headway_sec": 300.0, "dwell_sec": 45.0, "turnaround_sec": 240.0, "speed_limit_kph": 35.0},
+    {"tram_id": "R0102", "track_id": "T-01", "event_ts": "2026-12-05T04:15:30Z", "headway_sec": 330.0, "dwell_sec": 50.0, "turnaround_sec": 265.0, "speed_limit_kph": 35.0},
+    {"tram_id": "R0201", "track_id": "T-02", "event_ts": "2026-12-05T04:21:00Z", "headway_sec": 315.0, "dwell_sec": 42.0, "turnaround_sec": 250.0, "speed_limit_kph": 40.0},
+    {"tram_id": "R0202", "track_id": "T-02", "event_ts": "2026-12-05T04:27:00Z", "headway_sec": 360.0, "dwell_sec": 55.0, "turnaround_sec": 285.0, "speed_limit_kph": 40.0},
+    {"tram_id": "R0301", "track_id": "T-03", "event_ts": "2026-12-05T04:32:00Z", "headway_sec": 295.0, "dwell_sec": 38.0, "turnaround_sec": 220.0, "speed_limit_kph": 25.0},
+    {"tram_id": "R0302", "track_id": "T-03", "event_ts": "2026-12-05T04:38:00Z", "headway_sec": 345.0, "dwell_sec": 48.0, "turnaround_sec": 270.0, "speed_limit_kph": 25.0},
+    {"tram_id": "R0401", "track_id": "T-04", "event_ts": "2026-12-05T04:44:00Z", "headway_sec": 310.0, "dwell_sec": 44.0, "turnaround_sec": 248.0, "speed_limit_kph": 30.0},
+    {"tram_id": "R0402", "track_id": "T-04", "event_ts": "2026-12-05T04:50:00Z", "headway_sec": 350.0, "dwell_sec": 52.0, "turnaround_sec": 275.0, "speed_limit_kph": 30.0},
+    {"tram_id": "R0501", "track_id": "T-05", "event_ts": "2026-12-05T04:56:00Z", "headway_sec": 325.0, "dwell_sec": 46.0, "turnaround_sec": 255.0, "speed_limit_kph": 35.0},
+    {"tram_id": "R0502", "track_id": "T-05", "event_ts": "2026-12-05T05:02:00Z", "headway_sec": 340.0, "dwell_sec": 49.0, "turnaround_sec": 268.0, "speed_limit_kph": 35.0},
+    {"tram_id": "R0601", "track_id": "T-06", "event_ts": "2026-12-05T05:10:00Z", "headway_sec": 320.0, "dwell_sec": 47.0, "turnaround_sec": 252.0, "speed_limit_kph": 28.0},
+    {"tram_id": "R0701", "track_id": "T-07", "event_ts": "2026-12-05T05:20:00Z", "headway_sec": 305.0, "dwell_sec": 44.0, "turnaround_sec": 240.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0702", "track_id": "T-07", "event_ts": "2026-12-05T05:45:00Z", "headway_sec": 318.0, "dwell_sec": 46.0, "turnaround_sec": 248.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0703", "track_id": "T-07", "event_ts": "2026-12-05T06:10:00Z", "headway_sec": 322.0, "dwell_sec": 45.0, "turnaround_sec": 250.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0704", "track_id": "T-07", "event_ts": "2026-12-05T06:35:00Z", "headway_sec": 330.0, "dwell_sec": 48.0, "turnaround_sec": 255.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0705", "track_id": "T-07", "event_ts": "2026-12-05T07:00:00Z", "headway_sec": 328.0, "dwell_sec": 47.0, "turnaround_sec": 252.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0706", "track_id": "T-07", "event_ts": "2026-12-05T07:25:00Z", "headway_sec": 335.0, "dwell_sec": 49.0, "turnaround_sec": 260.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0707", "track_id": "T-07", "event_ts": "2026-12-05T07:50:00Z", "headway_sec": 342.0, "dwell_sec": 50.0, "turnaround_sec": 265.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0708", "track_id": "T-07", "event_ts": "2026-12-05T08:15:00Z", "headway_sec": 338.0, "dwell_sec": 48.0, "turnaround_sec": 262.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0709", "track_id": "T-07", "event_ts": "2026-12-05T08:40:00Z", "headway_sec": 325.0, "dwell_sec": 46.0, "turnaround_sec": 250.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0710", "track_id": "T-07", "event_ts": "2026-12-05T09:05:00Z", "headway_sec": 319.0, "dwell_sec": 45.0, "turnaround_sec": 246.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0711", "track_id": "T-07", "event_ts": "2026-12-05T09:30:00Z", "headway_sec": 331.0, "dwell_sec": 47.0, "turnaround_sec": 254.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0712", "track_id": "T-07", "event_ts": "2026-12-05T09:55:00Z", "headway_sec": 340.0, "dwell_sec": 49.0, "turnaround_sec": 260.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0713", "track_id": "T-07", "event_ts": "2026-12-05T10:20:00Z", "headway_sec": 345.0, "dwell_sec": 51.0, "turnaround_sec": 268.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0714", "track_id": "T-07", "event_ts": "2026-12-05T10:45:00Z", "headway_sec": 333.0, "dwell_sec": 48.0, "turnaround_sec": 258.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0715", "track_id": "T-07", "event_ts": "2026-12-05T11:10:00Z", "headway_sec": 327.0, "dwell_sec": 46.0, "turnaround_sec": 252.0, "speed_limit_kph": 45.0},
+    {"tram_id": "R0716", "track_id": "T-07", "event_ts": "2026-12-05T11:35:00Z", "headway_sec": 336.0, "dwell_sec": 47.0, "turnaround_sec": 256.0, "speed_limit_kph": 45.0}
+  ],
+  "baseline_snapshots": [
+    {
+      "snapshot_id": "replay_primary",
+      "fit_cutoff_ts": "2026-12-05T12:00:00Z",
+      "records_from": "training_records"
+    },
+    {
+      "snapshot_id": "replay_future_cutoff",
+      "fit_cutoff_ts": "2026-12-08T00:00:00Z",
+      "records": [
+        {"tram_id": "F0301", "track_id": "T-03", "event_ts": "2026-12-07T08:00:00Z", "headway_sec": 520.0, "dwell_sec": 60.0, "turnaround_sec": 300.0, "speed_limit_kph": 15.0},
+        {"tram_id": "F0302", "track_id": "T-03", "event_ts": "2026-12-07T08:30:00Z", "headway_sec": 540.0, "dwell_sec": 62.0, "turnaround_sec": 310.0, "speed_limit_kph": 15.0}
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "case_id": "frame_t01_nominal",
+      "request": {
+        "tram_id": "0101",
+        "depot_track": "T-01",
+        "decision_ts": "2026-12-06T07:30:00Z",
+        "events": [
+          {"event_ts": "2026-12-06T07:20:00Z", "headway_sec": 310.0, "dwell_sec": 45.0, "turnaround_sec": 240.0}
+        ],
+        "interlocking": {
+          "schema_version": "v3",
+          "track_id": "T-01",
+          "turnout_position": "NORMAL",
+          "occupancy_code": 0,
+          "aspect_signal": "PROCEED",
+          "route_locked": true,
+          "speed_limit_kph": 35.0
+        },
+        "telemetry": {
+          "track_id": "T-01",
+          "observed_ts": "2026-12-06T07:29:45Z",
+          "stream_alive": true,
+          "headway_sec": 315.0,
+          "dwell_sec": 46.0,
+          "turnout_temp_c": 22.5,
+          "axle_voltage_v": 24.0,
+          "track_circuit_ma": 318.0
+        }
+      },
+      "expect": {
+        "http_status": 200,
+        "selected_snapshot": "replay_primary",
+        "paths": {
+          "track_baseline.status": "SELECTED",
+          "track_baseline.strategy": "YARD_SHRUNK",
+          "track_baseline.snapshot_fit_cutoff_iso": "2026-12-05T12:00:00Z",
+          "track_baseline.channels.speed_limit_kph.role": "structural",
+          "track_baseline.channels.speed_limit_kph.decision": "STRUCTURAL_PRESERVED",
+          "track_baseline.channels.speed_limit_kph.blended_mean": 35.0,
+          "track_baseline.channels.speed_limit_kph.track_weight": 1.0,
+          "track_baseline.channels.headway_sec.role": "observational",
+          "track_baseline.channels.headway_sec.decision": "CREDIBILITY_SHRINK",
+          "track_baseline.channels.headway_sec.local_count": 2,
+          "track_baseline.channels.headway_sec.track_weight": {"$near": 0.1666666667, "tol": 1e-6},
+          "track_baseline.channels.headway_sec.blended_mean": {"$near": 326.0802, "tol": 0.02},
+          "welford.fit_cutoff_iso": "2026-12-05T12:00:00Z",
+          "welford.normalized_values.speed_limit_kph": 0.0
+        },
+        "excluded": [
+          {"snapshot_id": "replay_future_cutoff", "reason": "FUTURE_CUTOFF"}
+        ]
+      }
+    },
+    {
+      "case_id": "frame_t02_high_speed",
+      "request": {
+        "tram_id": "0202",
+        "depot_track": "T-02",
+        "decision_ts": "2026-12-06T07:30:00Z",
+        "events": [
+          {"event_ts": "2026-12-06T07:21:00Z", "headway_sec": 330.0, "dwell_sec": 48.0, "turnaround_sec": 260.0}
+        ],
+        "interlocking": {
+          "schema_version": "v3",
+          "track_id": "T-02",
+          "turnout_position": "NORMAL",
+          "occupancy_code": 0,
+          "aspect_signal": "PROCEED",
+          "route_locked": true,
+          "speed_limit_kph": 40.0
+        },
+        "telemetry": {
+          "track_id": "T-02",
+          "observed_ts": "2026-12-06T07:29:40Z",
+          "stream_alive": true,
+          "headway_sec": 335.0,
+          "dwell_sec": 49.0,
+          "turnout_temp_c": 23.0,
+          "axle_voltage_v": 24.2,
+          "track_circuit_ma": 315.0
+        }
+      },
+      "expect": {
+        "http_status": 200,
+        "selected_snapshot": "replay_primary",
+        "paths": {
+          "track_baseline.strategy": "YARD_SHRUNK",
+          "track_baseline.channels.speed_limit_kph.blended_mean": 40.0,
+          "track_baseline.channels.speed_limit_kph.decision": "STRUCTURAL_PRESERVED",
+          "welford.normalized_values.speed_limit_kph": 0.0
+        }
+      }
+    },
+    {
+      "case_id": "frame_t03_low_speed",
+      "request": {
+        "tram_id": "0303",
+        "depot_track": "T-03",
+        "decision_ts": "2026-12-06T07:30:00Z",
+        "events": [
+          {"event_ts": "2026-12-06T07:22:00Z", "headway_sec": 320.0, "dwell_sec": 43.0, "turnaround_sec": 255.0}
+        ],
+        "interlocking": {
+          "schema_version": "v3",
+          "track_id": "T-03",
+          "turnout_position": "NORMAL",
+          "occupancy_code": 0,
+          "aspect_signal": "PROCEED",
+          "route_locked": true,
+          "speed_limit_kph": 25.0
+        },
+        "telemetry": {
+          "track_id": "T-03",
+          "observed_ts": "2026-12-06T07:29:55Z",
+          "stream_alive": true,
+          "headway_sec": 320.0,
+          "dwell_sec": 43.0,
+          "turnout_temp_c": 21.8,
+          "axle_voltage_v": 23.8,
+          "track_circuit_ma": 305.0
+        }
+      },
+      "expect": {
+        "http_status": 200,
+        "selected_snapshot": "replay_primary",
+        "paths": {
+          "track_baseline.strategy": "YARD_SHRUNK",
+          "track_baseline.channels.speed_limit_kph.blended_mean": 25.0,
+          "track_baseline.channels.speed_limit_kph.decision": "STRUCTURAL_PRESERVED",
+          "welford.normalized_values.speed_limit_kph": 0.0
+        },
+        "excluded": [
+          {"snapshot_id": "replay_future_cutoff", "reason": "FUTURE_CUTOFF"}
+        ],
+        "must_not_select": ["replay_future_cutoff"]
+      }
+    },
+    {
+      "case_id": "frame_t07_heavy",
+      "request": {
+        "tram_id": "0707",
+        "depot_track": "T-07",
+        "decision_ts": "2026-12-06T07:30:00Z",
+        "events": [
+          {"event_ts": "2026-12-06T07:23:00Z", "headway_sec": 333.0, "dwell_sec": 48.0, "turnaround_sec": 258.0}
+        ],
+        "interlocking": {
+          "schema_version": "v3",
+          "track_id": "T-07",
+          "turnout_position": "NORMAL",
+          "occupancy_code": 0,
+          "aspect_signal": "PROCEED",
+          "route_locked": true,
+          "speed_limit_kph": 45.0
+        },
+        "telemetry": {
+          "track_id": "T-07",
+          "observed_ts": "2026-12-06T07:29:50Z",
+          "stream_alive": true,
+          "headway_sec": 333.0,
+          "dwell_sec": 48.0,
+          "turnout_temp_c": 22.0,
+          "axle_voltage_v": 24.1,
+          "track_circuit_ma": 322.0
+        }
+      },
+      "expect": {
+        "http_status": 200,
+        "selected_snapshot": "replay_primary",
+        "paths": {
+          "track_baseline.strategy": "TRACK_LOCAL",
+          "track_baseline.channels.speed_limit_kph.blended_mean": 45.0,
+          "track_baseline.channels.headway_sec.local_count": 16,
+          "track_baseline.channels.headway_sec.track_weight": {"$near": 0.6153846154, "tol": 1e-6},
+          "track_baseline.channels.headway_sec.decision": "TRACK_LOCAL"
+        }
+      }
+    },
+    {
+      "case_id": "frame_t99_unknown",
+      "request": {
+        "tram_id": "9999",
+        "depot_track": "T-99",
+        "decision_ts": "2026-12-06T07:30:00Z",
+        "events": [
+          {"event_ts": "2026-12-06T07:24:00Z", "headway_sec": 326.0, "dwell_sec": 47.0, "turnaround_sec": 254.0}
+        ],
+        "interlocking": {
+          "schema_version": "v3",
+          "track_id": "T-99",
+          "turnout_position": "NORMAL",
+          "occupancy_code": 0,
+          "aspect_signal": "PROCEED",
+          "route_locked": true,
+          "speed_limit_kph": 33.0
+        },
+        "telemetry": {
+          "track_id": "T-99",
+          "observed_ts": "2026-12-06T07:29:48Z",
+          "stream_alive": true,
+          "headway_sec": 326.0,
+          "dwell_sec": 47.0,
+          "turnout_temp_c": 22.0,
+          "axle_voltage_v": 24.0,
+          "track_circuit_ma": 312.0
+        }
+      },
+      "expect": {
+        "http_status": 200,
+        "selected_snapshot": "replay_primary",
+        "paths": {
+          "track_baseline.strategy": "YARD_FALLBACK",
+          "track_baseline.channels.headway_sec.decision": "YARD_PRIOR_FALLBACK",
+          "track_baseline.channels.speed_limit_kph.decision": "YARD_PRIOR_FALLBACK"
+        }
+      }
+    }
+  ],
+  "drift_cases": [
+    {
+      "case_id": "drift_stable_t01",
+      "frame_case_id": "frame_t01_nominal",
+      "actual_values": {
+        "headway_sec": [300.0, 312.0, 318.0, 325.0, 330.0, 338.0]
+      },
+      "expect": {
+        "status": "OK",
+        "snapshot_id": "replay_primary",
+        "alerts_not_contain": ["BASELINE_SHIFT"],
+        "channels": {
+          "headway_sec": {"status": "OK", "direction": "stable"}
+        }
+      }
+    },
+    {
+      "case_id": "drift_up_constant_t02",
+      "frame_case_id": "frame_t02_high_speed",
+      "actual_values": {
+        "headway_sec": [460.0, 460.0, 460.0, 460.0, 460.0, 460.0]
+      },
+      "expect": {
+        "status": "ALERT",
+        "snapshot_id": "replay_primary",
+        "alerts_contain": ["BASELINE_SHIFT_ALERT_UP:headway_sec"],
+        "channels": {
+          "headway_sec": {"status": "ALERT_UP", "direction": "up"}
+        }
+      }
+    },
+    {
+      "case_id": "drift_down_constant_t03",
+      "frame_case_id": "frame_t03_low_speed",
+      "actual_values": {
+        "headway_sec": [170.0, 170.0, 170.0, 170.0, 170.0, 170.0]
+      },
+      "expect": {
+        "status": "ALERT",
+        "snapshot_id": "replay_primary",
+        "alerts_contain": ["BASELINE_SHIFT_ALERT_DOWN:headway_sec"],
+        "channels": {
+          "headway_sec": {"status": "ALERT_DOWN", "direction": "down"}
+        }
+      }
+    },
+    {
+      "case_id": "drift_dwell_up_constant_t01",
+      "frame_case_id": "frame_t01_nominal",
+      "actual_values": {
+        "dwell_sec": [95.0, 95.0, 95.0, 95.0, 95.0, 95.0]
+      },
+      "expect": {
+        "status": "ALERT",
+        "snapshot_id": "replay_primary",
+        "alerts_contain": ["BASELINE_SHIFT_ALERT_UP:dwell_sec"],
+        "channels": {
+          "dwell_sec": {"status": "ALERT_UP", "direction": "up"}
+        }
+      }
+    }
+  ],
+  "contract_scenario": {
+    "upgrade": {
+      "schema_family": "v3",
+      "note": "replay contract 换版 rev-2",
+      "payload": {"release": "replay-contract-rev-2", "replay_batch": "track-baseline-replay-20261208"}
+    },
+    "old_snapshot_id": "replay_primary",
+    "frame_case_id": "frame_t01_nominal",
+    "frame_error": {
+      "http_status": 409,
+      "code": "NO_USABLE_BASELINE",
+      "must_not_select": "replay_primary"
+    },
+    "refit": {
+      "snapshot_id": "replay_primary_v2",
+      "fit_cutoff_ts": "2026-12-05T12:00:00Z",
+      "records_from": "training_records"
+    },
+    "frame_after_refit": {
+      "expect_selected_snapshot": "replay_primary_v2"
+    }
+  }
+}

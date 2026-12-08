@@ -36,6 +36,14 @@ from tram_depot_feats.tram_drift_probe import (
     DriftProbeConfig,
     evaluate_depot_drift,
 )
+from tram_depot_feats.track_baseline_borrow import (
+    NoEligibleBaselineError,
+    TrackBaselinePolicy,
+    TrackBaselineRegistry,
+    build_track_baseline_snapshot,
+    evaluate_baseline_drift,
+    resolve_track_blend,
+)
 from tram_depot_feats.turnout_schema_bridge import (
     SchemaPolicyConfig,
     TurnoutSchemaBridge,
@@ -75,6 +83,9 @@ class TramFeatureHub:
         self.welford_cfg = WelfordConfig.from_mapping(self.policy_data.get("welford"))
         self.mux_cfg = MuxPolicyConfig.from_mapping(self.policy_data.get("signal_mux"))
         self.drift_cfg = DriftProbeConfig.from_mapping(self.policy_data.get("drift_probe"))
+        self.track_baseline_cfg = TrackBaselinePolicy.from_mapping(
+            self.policy_data.get("track_baseline")
+        ).with_feature_names(self.welford_cfg.feature_names)
 
         batch_cfg = self.policy_data.get("batch_packer") or {}
         self.pad_sentinel = float(batch_cfg.get("pad_sentinel", -9999.0))
@@ -84,6 +95,10 @@ class TramFeatureHub:
         )
 
         self.wal_store = TramWalStore(db_path=db_path)
+        self.track_baselines = TrackBaselineRegistry(
+            policy=self.track_baseline_cfg,
+            wal_store=self.wal_store,
+        )
         self.schema_bridge = TurnoutSchemaBridge(policy=self.schema_cfg)
         self.outage_mux = SignalOutageMultiplexer(
             policy=self.mux_cfg,
@@ -105,8 +120,10 @@ class TramFeatureHub:
             "depot_stream_guard": [],
             "turnout_schema_bridge": ["depot_stream_guard"],
             "headway_welford_stat": ["depot_stream_guard"],
+            "tram_drift_probe": [],
+            "track_baseline_borrow": ["headway_welford_stat", "tram_drift_probe", "depot_stream_guard"],
             "signal_outage_mux": ["turnout_schema_bridge"],
-            "tram_batch_packer": ["headway_welford_stat", "signal_outage_mux"],
+            "tram_batch_packer": ["headway_welford_stat", "signal_outage_mux", "track_baseline_borrow"],
             "depot_feat_audit": ["tram_batch_packer"],
         }
         active_contract = self.contract_vault.bootstrap_if_empty(
@@ -135,11 +152,13 @@ class TramFeatureHub:
             },
         ]
         cutoff = self.baseline_data.get("fit_cutoff_ts", "2026-12-05T06:00:00Z")
+        active_hash = self.contract_vault.get_active_contract().config_hash
+        active_version = self.contract_vault.get_active_contract().version
         model = fit_historical_window(
             records=records,
             fit_cutoff_ts=cutoff,
             config=self.welford_cfg,
-            config_hash=self.contract_vault.get_active_contract().config_hash,
+            config_hash=active_hash,
         )
         self.wal_store.save_welford_snapshot(
             snapshot_id="default_baseline",
@@ -147,6 +166,15 @@ class TramFeatureHub:
             config_hash=model.config_hash,
             model_dict=model.to_dict(),
         )
+        default_track_snapshot = build_track_baseline_snapshot(
+            snapshot_id="default_track_baseline",
+            records=records,
+            fit_cutoff_ts=cutoff,
+            config_hash=active_hash,
+            policy=self.track_baseline_cfg,
+            contract_version=active_version,
+        )
+        self.track_baselines.register(default_track_snapshot)
         return model
 
     def fit_welford_from_records(
@@ -154,7 +182,12 @@ class TramFeatureHub:
         records: Sequence[Mapping[str, Any]],
         fit_cutoff_ts: Any,
     ) -> WelfordFittedModel:
-        """Fit Welford statistics strictly up to fit_cutoff_ts and update active scaler."""
+        """Fit Welford statistics strictly up to fit_cutoff_ts and update active scaler.
+
+        The same records are also registered as a per-track borrowing snapshot so
+        frame assembly selects the fitted baseline through the causal / contract
+        guards instead of the legacy global scaler alone.
+        """
         active = self.contract_vault.get_active_contract()
         model = fit_historical_window(
             records=records,
@@ -169,6 +202,15 @@ class TramFeatureHub:
             config_hash=model.config_hash,
             model_dict=model.to_dict(),
         )
+        track_snapshot = build_track_baseline_snapshot(
+            snapshot_id=f"welford_fit_v{active.version}",
+            records=records,
+            fit_cutoff_ts=fit_cutoff_ts,
+            config_hash=active.config_hash,
+            policy=self.track_baseline_cfg,
+            contract_version=active.version,
+        )
+        self.track_baselines.register(track_snapshot)
         return model
 
     def _assemble_single_internal(
@@ -179,6 +221,20 @@ class TramFeatureHub:
         active = self.contract_vault.get_active_contract()
         decision_ts = request.get("decision_ts", "2026-12-06T07:30:00Z")
         depot_track = str(request.get("depot_track") or request.get("track_id") or "T-01")
+
+        # Causal + contract-bound per-track baseline selection. A snapshot whose
+        # training cutoff is later than decision_ts or whose config_hash belongs
+        # to a superseded contract is excluded and can never drive this frame.
+        baseline_selection = self.track_baselines.select(
+            track_id=depot_track,
+            decision_ts=decision_ts,
+            config_hash=active.config_hash,
+            snapshot_id=request.get("baseline_snapshot_id") or None,
+        )
+        if baseline_selection.model is None:
+            raise NoEligibleBaselineError(baseline_selection)
+        active_scaler = baseline_selection.model
+
         stream_snap = guard_turnaround_stream(
             tram_id=request.get("tram_id", "0001"),
             decision_ts=decision_ts,
@@ -240,7 +296,7 @@ class TramFeatureHub:
             "speed_limit_kph": canonical_interlocking.speed_kph_aligned,
         }
         welford_res = standardize_features(
-            self.welford_model,
+            active_scaler,
             raw_for_welford,
             clip_z=self.welford_cfg.clip_z,
         )
@@ -253,7 +309,7 @@ class TramFeatureHub:
         )
         for evt in stream_snap.kept_events:
             evt_norm = standardize_features(
-                self.welford_model,
+                active_scaler,
                 {
                     "headway_sec": evt.headway_sec,
                     "dwell_sec": evt.dwell_sec,
@@ -292,6 +348,9 @@ class TramFeatureHub:
                     "dispatch_logit": single_proj.dispatch_logit,
                     "source_schema": canonical_interlocking.source_version,
                     "zero_var_channels": list(welford_res.zero_var_channels),
+                    "baseline_snapshot_id": baseline_selection.snapshot_id,
+                    "baseline_strategy": baseline_selection.strategy,
+                    "baseline_cutoff_iso": baseline_selection.snapshot_cutoff_iso,
                 },
             )
             self.wal_store.append_audit_entry(entry)
@@ -303,6 +362,7 @@ class TramFeatureHub:
             "stream_guard": stream_snap.to_dict(),
             "interlocking": canonical_interlocking.to_dict(),
             "signal_mux": mux_result.to_dict(),
+            "track_baseline": baseline_selection.to_dict(),
             "welford": welford_res.to_dict(),
             "projection": single_proj.to_dict(),
         }
@@ -355,11 +415,19 @@ class TramFeatureHub:
             actor=actor,
             note=note,
         )
+        # Contract 换版：旧训练快照（绑定旧 config_hash）立即失效，出帧选择器
+        # 与 WAL 台账同步剔除，绝不允许旧基线在新版契约下继续出帧。
+        baseline_invalidation = self.track_baselines.invalidate_for_contract_change(
+            result.new_config_hash,
+            previous_hash=result.previous_hash,
+        )
         if "turnout_schema" in payload:
             self.schema_bridge.update_policy(
                 SchemaPolicyConfig.from_mapping(payload.get("turnout_schema")),
                 new_config_hash=result.new_config_hash,
             )
+        audit_summary = result.to_dict()
+        audit_summary["track_baseline_invalidation"] = baseline_invalidation
         entry = self.audit_ledger.record_frame(
             tram_id="SYSTEM",
             decision_ts=self.baseline_data.get("fit_cutoff_ts", "2026-12-06T07:30:00Z"),
@@ -369,7 +437,7 @@ class TramFeatureHub:
             ood_rejected=False,
             dropped_future_count=0,
             event_type="CONTRACT_UPGRADE",
-            payload_summary=result.to_dict(),
+            payload_summary=audit_summary,
         )
         self.wal_store.append_audit_entry(entry)
         return result.to_dict()
@@ -388,6 +456,13 @@ class TramFeatureHub:
             actor=actor,
             note=note,
         )
+        # 回切同样产生新的 config_hash（代次盐不同），旧训练快照一并立即失效。
+        baseline_invalidation = self.track_baselines.invalidate_for_contract_change(
+            result.new_config_hash,
+            previous_hash=result.previous_hash,
+        )
+        audit_summary = result.to_dict()
+        audit_summary["track_baseline_invalidation"] = baseline_invalidation
         entry = self.audit_ledger.record_frame(
             tram_id="SYSTEM",
             decision_ts=self.baseline_data.get("fit_cutoff_ts", "2026-12-06T07:30:00Z"),
@@ -397,10 +472,81 @@ class TramFeatureHub:
             ood_rejected=False,
             dropped_future_count=0,
             event_type="CONTRACT_ROLLBACK",
-            payload_summary=result.to_dict(),
+            payload_summary=audit_summary,
         )
         self.wal_store.append_audit_entry(entry)
         return result.to_dict()
+
+    # -- per-track borrowing baselines --------------------------------------
+    def fit_track_baselines(
+        self,
+        records: Sequence[Mapping[str, Any]],
+        fit_cutoff_ts: Any,
+        snapshot_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Fit per-track + yard pooled baselines under the active contract hash."""
+        active = self.contract_vault.get_active_contract()
+        sid = snapshot_id or f"track_baseline_v{active.version}_{len(self.track_baselines.active_snapshot_ids) + 1}"
+        snapshot = self.track_baselines.fit_snapshot(
+            snapshot_id=sid,
+            records=records,
+            fit_cutoff_ts=fit_cutoff_ts,
+            config_hash=active.config_hash,
+            contract_version=active.version,
+            policy=self.track_baseline_cfg,
+        )
+        track_blends: dict[str, dict[str, Any]] = {}
+        for track_id in snapshot.track_ids:
+            _, blends, strategy = resolve_track_blend(snapshot, track_id, self.track_baseline_cfg)
+            track_blends[track_id] = {
+                "strategy": strategy,
+                "channels": {name: blend.to_dict() for name, blend in blends.items()},
+            }
+        return {
+            "snapshot": snapshot.to_dict(),
+            "track_blends": track_blends,
+            "policy": {
+                "min_track_samples": self.track_baseline_cfg.min_track_samples,
+                "structural_channels": list(self.track_baseline_cfg.structural_channels),
+                "shift_alert_z": self.track_baseline_cfg.shift_alert_z,
+            },
+        }
+
+    def list_track_baselines(self) -> dict[str, Any]:
+        """List active and invalidated baseline snapshots."""
+        return {
+            "policy": {
+                "min_track_samples": self.track_baseline_cfg.min_track_samples,
+                "prior_strength": dict(self.track_baseline_cfg.prior_strength),
+                "yard_weight_cap": dict(self.track_baseline_cfg.yard_weight_cap),
+                "structural_channels": list(self.track_baseline_cfg.structural_channels),
+            },
+            "snapshots": self.track_baselines.list_snapshots(include_invalidated=True),
+        }
+
+    def select_track_baseline(
+        self,
+        track_id: str,
+        decision_ts: Any,
+        snapshot_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Return the baseline selection that frame assembly would use."""
+        active = self.contract_vault.get_active_contract()
+        selection = self.track_baselines.select(
+            track_id=track_id,
+            decision_ts=decision_ts,
+            config_hash=active.config_hash,
+            snapshot_id=snapshot_id,
+        )
+        return selection.to_dict()
+
+    def evaluate_track_baseline_drift(
+        self,
+        cases: Sequence[Mapping[str, Any]],
+    ) -> dict[str, Any]:
+        """Evaluate bidirectional drift using the baselines selected by frame outputs."""
+        report = evaluate_baseline_drift(cases, policy=self.track_baseline_cfg)
+        return report.to_dict()
 
     def evaluate_drift(
         self,

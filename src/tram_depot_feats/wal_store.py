@@ -96,6 +96,20 @@ class TramWalStore:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS baseline_snapshots (
+                    snapshot_id TEXT PRIMARY KEY,
+                    fit_cutoff_iso TEXT NOT NULL,
+                    config_hash TEXT NOT NULL,
+                    contract_version INTEGER,
+                    status TEXT NOT NULL,
+                    snapshot_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
         finally:
             conn.close()
 
@@ -181,3 +195,77 @@ class TramWalStore:
                     _utc_now_iso(),
                 ),
             )
+
+    def save_baseline_snapshot(
+        self,
+        snapshot_id: str,
+        fit_cutoff_iso: str,
+        config_hash: str,
+        snapshot_dict: Mapping[str, Any],
+        contract_version: int | None = None,
+        status: str = "ACTIVE",
+    ) -> None:
+        """Persist a per-track borrowing baseline snapshot (or its invalidation tombstone)."""
+        now = _utc_now_iso()
+        with self.begin_immediate() as conn:
+            conn.execute(
+                """
+                INSERT INTO baseline_snapshots (
+                    snapshot_id, fit_cutoff_iso, config_hash, contract_version,
+                    status, snapshot_json, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(snapshot_id) DO UPDATE SET
+                    fit_cutoff_iso = excluded.fit_cutoff_iso,
+                    config_hash = excluded.config_hash,
+                    contract_version = excluded.contract_version,
+                    status = excluded.status,
+                    snapshot_json = excluded.snapshot_json,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    snapshot_id,
+                    fit_cutoff_iso,
+                    config_hash,
+                    contract_version,
+                    status,
+                    json.dumps(snapshot_dict, sort_keys=True, ensure_ascii=False),
+                    now,
+                    now,
+                ),
+            )
+
+    def load_baseline_snapshots(self) -> list[dict[str, Any]]:
+        """Load all baseline snapshot rows (active and invalidated tombstones)."""
+        conn = self.connect()
+        try:
+            rows = conn.execute(
+                "SELECT snapshot_id, status, snapshot_json FROM baseline_snapshots ORDER BY rowid ASC"
+            ).fetchall()
+            return [
+                {
+                    "snapshot_id": str(row["snapshot_id"]),
+                    "status": str(row["status"]),
+                    "snapshot": json.loads(row["snapshot_json"]),
+                }
+                for row in rows
+            ]
+        finally:
+            conn.close()
+
+    def mark_baseline_snapshots_invalid(
+        self,
+        new_config_hash: str,
+        status: str = "INVALIDATED_CONTRACT",
+    ) -> int:
+        """Mark every active snapshot bound to a different contract hash as invalid."""
+        now = _utc_now_iso()
+        with self.begin_immediate() as conn:
+            cur = conn.execute(
+                """
+                UPDATE baseline_snapshots
+                SET status = ?, updated_at = ?
+                WHERE status = 'ACTIVE' AND config_hash != ?
+                """,
+                (status, now, new_config_hash),
+            )
+            return int(cur.rowcount or 0)
